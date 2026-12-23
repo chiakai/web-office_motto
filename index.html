@@ -1,0 +1,1139 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Office Motto｜工作真言</title>
+<style id="styles">
+/* SPDX-License-Identifier: GPL-3.0-only */
+:root {
+  font-family: "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  color: #202a3a; background: #f3f5f9;
+  --blue: #063f98; --red: #810d24; --border: #d8e0eb;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+button, input, select { font: inherit; }
+button { border: 1px solid var(--border); border-radius: 6px; padding: .45rem .75rem; min-height: 2.4rem; background: white; color: var(--blue); cursor: pointer; }
+button:hover:not(:disabled) { background: #eef4ff; }
+button:disabled { opacity: .45; cursor: default; }
+.primary { background: var(--blue); border-color: var(--blue); color: white; }
+.primary:hover:not(:disabled) { background: #0a4cad; }
+:focus-visible { outline: 2px solid #255cb2; outline-offset: 2px; }
+#header, main, #notice { max-width: 1100px; margin-inline: auto; }
+#header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.3rem 1rem; flex-wrap: wrap; }
+h1, h2 { margin: 0; }
+h1 { color: var(--blue); font-size: 1.65rem; }
+h1 span { color: var(--red); }
+h1 small { margin-inline-start: .6rem; font-size: .85rem; color: #52627a; }
+nav, footer, .settings, .controls, .row-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+main { padding: 0 1rem 2rem; }
+#display, #manager { border: 1px solid var(--border); background: white; border-radius: 10px; overflow: hidden; }
+.surface { position: relative; background: white; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.motto, .preview { background: white; position: relative; overflow: hidden; }
+.motto { width: 100%; aspect-ratio: 320 / 170; max-height: 52vh; min-height: 0; }
+.motto-lines { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+.motto-lines span { flex: none; white-space: pre; line-height: 1.16; font-weight: 800; }
+.controls { justify-content: center; border-top: 1px solid var(--border); padding: .45rem; }
+.pip-body .controls { max-height: 55vh; overflow: auto; }
+[data-show][aria-current=true] { background: #eef4ff; font-weight: 700; }
+.counter { font-size: .85rem; color: #52627a; }
+.reveal { position: absolute; bottom: .4rem; right: .4rem; z-index: 1; opacity: 0; }
+.surface.awake .reveal, .reveal:focus { opacity: 1; }
+body.pure #header, body.pure #manager, body.pure #notice { display: none; }
+body.pure main, body.pure #display, .pip-body .surface { width: 100%; height: 100vh; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; }
+body.pure .surface, #display:fullscreen .surface { height: 100%; }
+body.pure .motto, .pip-body .motto, #display:fullscreen .motto { flex: 1; aspect-ratio: auto; max-height: none; }
+#display:fullscreen { border: 0; border-radius: 0; }
+#notice { padding: .6rem 1rem; color: var(--red); }
+#manager { margin-top: 1rem; padding: 1rem; }
+.section-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.settings { margin: .9rem 0; }
+.settings input[type=number] { width: 6rem; }
+input:not([type=checkbox]), select { color: inherit; padding: .4rem; border: 1px solid var(--border); border-radius: 5px; }
+#pages { list-style: none; padding: 0; }
+#pages li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; align-items: center; border-top: 1px solid var(--border); padding: .5rem 0; }
+.page-title { min-width: 0; overflow-wrap: anywhere; flex: 1 1 12rem; }
+.page-title small { margin-inline-end: .6rem; color: #52627a; }
+.danger, #edit-error { color: var(--red); }
+dialog { color: inherit; border: 1px solid var(--border); border-radius: 10px; width: min(34rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); padding: 1rem; }
+dialog::backdrop { background: #18283e75; }
+dialog footer { justify-content: flex-end; margin-top: 1rem; }
+.preview { aspect-ratio: 320 / 170; max-height: 28vh; border: 1px solid var(--border); margin: .6rem 0; }
+.line-row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .45rem 0; }
+.line-row input { flex: 1 1 10rem; min-width: 0; }
+@media (max-width: 480px) { .controls { gap: .2rem; } .controls button { padding-inline: .35rem; } }
+
+</style>
+</head>
+<body>
+<header id="header">
+  <h1>Office <span>Motto</span><small>工作真言</small></h1>
+  <nav aria-label="主要操作">
+    <button id="pip" hidden>置頂小窗</button>
+    <button id="fullscreen" hidden>全螢幕</button>
+    <button id="pure">純顯示</button>
+    <button id="help">操作說明</button>
+  </nav>
+</header>
+<p id="notice" role="status" hidden></p>
+<main>
+  <section id="display" aria-label="標語顯示"></section>
+  <section id="manager" aria-labelledby="manage-title">
+    <header class="section-header"><h2 id="manage-title">標語管理</h2><button id="add" class="primary">新增標語</button></header>
+    <div class="settings">
+      <label>輪播間隔 <input id="interval" type="number" min="1" max="3600" step="1" required> 秒</label>
+      <button id="save-interval">儲存間隔</button>
+    </div>
+    <ol id="pages"></ol>
+    <footer>
+      <button id="import">匯入 JSON</button><input id="backup" type="file" accept=".json,application/json" hidden>
+      <button id="export">匯出 JSON</button><button id="reset">恢復預設</button>
+    </footer>
+  </section>
+</main>
+<dialog id="editor" aria-labelledby="edit-title">
+  <form id="edit-form">
+    <h2 id="edit-title">編輯標語</h2>
+    <div id="preview" class="preview" aria-label="標語預覽"></div>
+    <div id="lines"></div><button id="add-line" type="button">新增一行</button>
+    <div class="settings"><label><input id="enabled" type="checkbox">啟用</label><label><input id="small" type="checkbox">小首行</label></div>
+    <p id="edit-error" role="alert" hidden></p>
+    <footer><button id="cancel" type="button">取消</button><button class="primary">儲存標語</button></footer>
+  </form>
+</dialog>
+<dialog id="instructions" aria-labelledby="help-title">
+  <form method="dialog">
+    <h2 id="help-title">操作說明</h2>
+    <p>用左右方向鍵切換標語，按空白鍵開始或暫停輪播。</p>
+    <p>純顯示模式和置頂小窗會收起操作列。移動滑鼠、按 Tab 或點一下標語即可叫出操作入口。</p>
+    <p>匯出 JSON 可備份目前設定，也能匯入 ESP32 原版備份。</p>
+    <footer><button class="primary">關閉</button></footer>
+  </form>
+</dialog>
+<script type="application/json" id="defaults">{
+  "format": "office-motto-web",
+  "schemaVersion": 1,
+  "slideshow": {
+    "enabled": true,
+    "intervalSeconds": 5
+  },
+  "pages": [
+    {
+      "id": 1,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Don't Advise Me",
+          "color": "#063F98"
+        },
+        {
+          "text": "意見接受",
+          "color": "#063F98"
+        },
+        {
+          "text": "態度照舊",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Life is Like A Play",
+          "color": "#063F98"
+        },
+        {
+          "text": "人生如戲",
+          "color": "#810D24"
+        },
+        {
+          "text": "全靠演技",
+          "color": "#063F98"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Go With Your Gut",
+          "color": "#063F98"
+        },
+        {
+          "text": "與其反思自己",
+          "color": "#810D24"
+        },
+        {
+          "text": "不如指責他人",
+          "color": "#063F98"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Follow Your Heart",
+          "color": "#063F98"
+        },
+        {
+          "text": "放下個人素質",
+          "color": "#810D24"
+        },
+        {
+          "text": "享受缺德人生",
+          "color": "#063F98"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Happy First",
+          "color": "#063F98"
+        },
+        {
+          "text": "首先你要開心",
+          "color": "#810D24"
+        },
+        {
+          "text": "其次都是其次",
+          "color": "#063F98"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "enabled": true,
+      "smallFirstLine": false,
+      "lines": [
+        {
+          "text": "如果不能一夜暴富",
+          "color": "#810D24"
+        },
+        {
+          "text": "兩夜也行",
+          "color": "#063F98"
+        },
+        {
+          "text": "三更半夜也能接受",
+          "color": "#063F98"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "I am Still Dreaming",
+          "color": "#063F98"
+        },
+        {
+          "text": "我的夢想是",
+          "color": "#810D24"
+        },
+        {
+          "text": "每日睡到自然醒",
+          "color": "#063F98"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Awesome! I Love My Job.",
+          "color": "#063F98"
+        },
+        {
+          "text": "我以為是來上班",
+          "color": "#063F98"
+        },
+        {
+          "text": "沒想到是來通靈",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Leave",
+          "color": "#063F98"
+        },
+        {
+          "text": "學會放手",
+          "color": "#810D24"
+        },
+        {
+          "text": "否則手會很痛",
+          "color": "#063F98"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "You can you up",
+          "color": "#063F98"
+        },
+        {
+          "text": "再催",
+          "color": "#810D24"
+        },
+        {
+          "text": "你自己做",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Keep Away",
+          "color": "#063F98"
+        },
+        {
+          "text": "社恐勿近",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "enabled": true,
+      "smallFirstLine": false,
+      "lines": [
+        {
+          "text": "WELCOME",
+          "color": "#063F98"
+        },
+        {
+          "text": "開門迎貴客",
+          "color": "#810D24"
+        },
+        {
+          "text": "營業時間 做到退休",
+          "color": "#063F98"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "No Abusing and Fighting",
+          "color": "#063F98"
+        },
+        {
+          "text": "禁止打罵",
+          "color": "#810D24"
+        },
+        {
+          "text": "長得好看也不行",
+          "color": "#063F98"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Work Life Balance",
+          "color": "#063F98"
+        },
+        {
+          "text": "生活是藝術",
+          "color": "#810D24"
+        },
+        {
+          "text": "工作是修行",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Work Life Harmony",
+          "color": "#063F98"
+        },
+        {
+          "text": "薪水生活",
+          "color": "#810D24"
+        },
+        {
+          "text": "我全都要",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Good Health Good Wealth",
+          "color": "#063F98"
+        },
+        {
+          "text": "身體健康",
+          "color": "#810D24"
+        },
+        {
+          "text": "財源滾滾",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Go Crazy",
+          "color": "#063F98"
+        },
+        {
+          "text": "忍一時風平浪靜",
+          "color": "#063F98"
+        },
+        {
+          "text": "退一步越想越氣",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Mountain Fire",
+          "color": "#063F98"
+        },
+        {
+          "text": "留得青山在",
+          "color": "#063F98"
+        },
+        {
+          "text": "才能火燒山",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "When?",
+          "color": "#063F98"
+        },
+        {
+          "text": "一切都會好起來的",
+          "color": "#063F98"
+        },
+        {
+          "text": "啊倒底是什麼時候？",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Fat Cat",
+          "color": "#063F98"
+        },
+        {
+          "text": "十隻橘貓九隻胖",
+          "color": "#063F98"
+        },
+        {
+          "text": "另一隻特別胖",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "God Help you",
+          "color": "#063F98"
+        },
+        {
+          "text": "上帝為關了一扇門",
+          "color": "#063F98"
+        },
+        {
+          "text": "還會夾一下你的頭",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Don't Move",
+          "color": "#063F98"
+        },
+        {
+          "text": "你的出發點不錯",
+          "color": "#063F98"
+        },
+        {
+          "text": "但你先別出發",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Slow and Steady Win the Race",
+          "color": "#063F98"
+        },
+        {
+          "text": "慢工出紳活",
+          "color": "#063F98"
+        },
+        {
+          "text": "欲速則一坨",
+          "color": "#063F98"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Don't Give Up",
+          "color": "#063F98"
+        },
+        {
+          "text": "天下無難事",
+          "color": "#063F98"
+        },
+        {
+          "text": "只要肯放棄",
+          "color": "#810D24"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "enabled": true,
+      "smallFirstLine": true,
+      "lines": [
+        {
+          "text": "Keep Your Temper in Check",
+          "color": "#063F98"
+        },
+        {
+          "text": "君子報仇三年不晚",
+          "color": "#063F98"
+        },
+        {
+          "text": "貓咪報仇從早到晚",
+          "color": "#810D24"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script>
+// SPDX-License-Identifier: GPL-3.0-only
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const format = "office-motto-web";
+  const storageKey = format + ":v1";
+  const maxBytes = 65536;
+  const colors = ["#063F98", "#810D24"];
+  const encoder = new TextEncoder();
+  const defaults = JSON.parse($("defaults").textContent);
+
+  function validate(input) {
+    if (!input || input.schemaVersion !== 1 || (input.format !== undefined && input.format !== format)) {
+      throw Error("無法讀取這個備份格式或版本。");
+    }
+    const { slideshow, pages } = input;
+    if (typeof slideshow?.enabled !== "boolean" || !Number.isInteger(slideshow.intervalSeconds)
+        || slideshow.intervalSeconds < 1 || slideshow.intervalSeconds > 3600) {
+      throw Error("輪播設定無效。間隔須為 1 至 3600 秒。");
+    }
+    if (!Array.isArray(pages) || pages.length < 1 || pages.length > 50) {
+      throw Error("標語數量須為 1 至 50 組。");
+    }
+
+    const ids = new Set();
+    const cleanPages = pages.map((page, index) => {
+      const label = "第 " + (index + 1) + " 組標語";
+      if (!Number.isSafeInteger(page?.id) || page.id < 1 || ids.has(page.id)) {
+        throw Error(label + "的 ID 無效或重複。");
+      }
+      ids.add(page.id);
+      const { id, enabled, smallFirstLine, lines } = page;
+      if (typeof enabled !== "boolean" || typeof smallFirstLine !== "boolean"
+          || !Array.isArray(lines) || lines.length < 1 || lines.length > 3
+          || ((input.format === undefined || "lineCount" in page) && page.lineCount !== lines.length)) {
+        throw Error(label + "的設定無效，每組須有 1 至 3 行。");
+      }
+      const cleanLines = lines.map((line, row) => {
+        const text = line?.text;
+        const color = line?.color;
+        if (typeof text !== "string" || !text.trim() || /[\r\n\u2028\u2029]/u.test(text)
+            || encoder.encode(text).length > 256 || !colors.includes(color)) {
+          throw Error(label + "第 " + (row + 1) + " 行須為 1 至 256 UTF-8 位元組的單行文字，並使用紅色或藍色。");
+        }
+        return { text, color };
+      });
+      return { id, enabled, smallFirstLine, lines: cleanLines };
+    });
+    if (!cleanPages.some(page => page.enabled)) throw Error("至少保留一組啟用的標語。");
+    const result = {
+      format, schemaVersion: 1,
+      slideshow: { enabled: slideshow.enabled, intervalSeconds: slideshow.intervalSeconds },
+      pages: cleanPages
+    };
+    if (encoder.encode(JSON.stringify(result)).length > maxBytes) {
+      throw Error("設定超過 64 KiB，請縮短標語內容。");
+    }
+    return result;
+  }
+
+  let noticeTimer;
+  function notify(message, persistent = false) {
+    clearTimeout(noticeTimer);
+    $("notice").textContent = message;
+    $("notice").hidden = !message;
+    if (message && !persistent) noticeTimer = setTimeout(() => { $("notice").hidden = true; }, 4500);
+  }
+
+  function load() {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved !== null) return validate(JSON.parse(saved));
+    } catch {
+      notify("無法讀取本機設定，已載入預設標語。", true);
+    }
+    return validate(defaults);
+  }
+
+  let config = load();
+  const enabledPages = () => config.pages.filter(page => page.enabled);
+  let currentId = enabledPages()[0].id;
+  let timer;
+  let pipWindow;
+  let pipView;
+  let editingId;
+
+  function commit(candidate) {
+    const next = validate(candidate);
+    let stored = true;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      stored = false;
+    }
+    config = next;
+    if (!enabledPages().some(page => page.id === currentId)) currentId = enabledPages()[0].id;
+    if (!stored) notify("瀏覽器無法保存設定。變更已套用，可匯出 JSON 備份。", true);
+    renderList();
+    update();
+    schedule();
+    return stored;
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    if (config.slideshow.enabled && !$("instructions").open && enabledPages().length > 1) {
+      timer = setTimeout(() => step(1), config.slideshow.intervalSeconds * 1000);
+    }
+  }
+
+  function select(id) {
+    currentId = id;
+    update();
+    schedule();
+  }
+
+  function step(delta) {
+    const pages = enabledPages();
+    const index = pages.findIndex(page => page.id === currentId);
+    select(pages[(index + delta + pages.length) % pages.length].id);
+  }
+
+  function togglePlayback() {
+    commit({ ...config, slideshow: { ...config.slideshow, enabled: !config.slideshow.enabled } });
+  }
+
+  function button(doc, label, callback) {
+    const element = doc.createElement("button");
+    element.type = "button";
+    element.textContent = label;
+    element.addEventListener("click", callback);
+    return element;
+  }
+
+  function makeMotto(box) {
+    const doc = box.ownerDocument;
+    const group = doc.createElement("div");
+    group.className = "motto-lines";
+    box.append(group);
+    let motto;
+    function fit() {
+      const width = box.clientWidth;
+      const height = box.clientHeight;
+      if (!motto || !width || !height) return;
+      const scale = Math.min(width / 320, height / 170);
+      const gap = Math.max(1, 2 * scale);
+      const padding = Math.max(2, 4 * scale);
+      const spans = [...group.children];
+      group.style.gap = gap + "px";
+      function fits(size) {
+        let usedHeight = gap * (spans.length - 1);
+        let usedWidth = 0;
+        spans.forEach((span, index) => {
+          const factor = motto.smallFirstLine && spans.length > 1 && index === 0 ? .4 : 1;
+          span.style.fontSize = size * factor + "px";
+          const bounds = span.getBoundingClientRect();
+          usedHeight += bounds.height;
+          usedWidth = Math.max(usedWidth, bounds.width);
+        });
+        return usedWidth <= width - 2 * padding && usedHeight <= height - 2 * padding;
+      }
+      let low = 0;
+      let high = motto.smallFirstLine && spans.length === 1 ? 50 * scale : height;
+      for (let iteration = 0; iteration < 14; iteration++) {
+        const mid = (low + high) / 2;
+        if (fits(mid)) low = mid;
+        else high = mid;
+      }
+      fits(low);
+    }
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return {
+      show(page) {
+        if (motto !== page) {
+          motto = page;
+          group.replaceChildren(...page.lines.map(line => {
+            const span = doc.createElement("span");
+            span.textContent = line.text;
+            span.style.color = line.color;
+            return span;
+          }));
+        }
+        fit();
+      },
+      dispose() { observer.disconnect(); }
+    };
+  }
+
+  function createView(host, isPip) {
+    const doc = host.ownerDocument;
+    const surface = doc.createElement("div");
+    surface.className = "surface";
+    const box = doc.createElement("div");
+    box.className = "motto";
+    const controls = doc.createElement("div");
+    controls.className = "controls";
+    const counter = doc.createElement("span");
+    counter.className = "counter";
+    const previous = button(doc, "上一組", () => step(-1));
+    const play = button(doc, "暫停輪播", togglePlayback);
+    const next = button(doc, "下一組", () => step(1));
+    const hide = button(doc, "隱藏控制", () => {
+      if (isPip || document.fullscreenElement) setControls(false);
+      else setPure(true);
+      reveal.focus();
+      reveal.blur();
+    });
+    const exit = button(doc, isPip ? "關閉小窗" : "退出純顯示", () => {
+      if (isPip) doc.defaultView.close();
+      else if (document.fullscreenElement) document.exitFullscreen();
+      else setPure(false);
+    });
+    const reveal = button(doc, "顯示控制", () => {
+      setControls(true);
+      hide.focus();
+    });
+    reveal.className = "reveal";
+    controls.append(previous, play, next, counter, hide, exit);
+    surface.append(box, controls, reveal);
+    host.append(surface);
+    const motto = makeMotto(box);
+    let revealTimer;
+
+    function setControls(visible) {
+      controls.hidden = !visible;
+      reveal.hidden = visible;
+      exit.hidden = !isPip && !document.body.classList.contains("pure") && !document.fullscreenElement;
+      clearTimeout(revealTimer);
+      surface.classList.remove("awake");
+    }
+
+    function wake() {
+      if (reveal.hidden) return;
+      surface.classList.add("awake");
+      clearTimeout(revealTimer);
+      revealTimer = setTimeout(() => surface.classList.remove("awake"), 2400);
+    }
+
+    surface.addEventListener("pointermove", wake);
+    box.addEventListener("click", wake);
+    setControls(!isPip);
+    return {
+      setControls,
+      show(page, index, count) {
+        motto.show(page);
+        counter.textContent = (index + 1) + " / " + count;
+        play.textContent = config.slideshow.enabled ? "暫停輪播" : "開始輪播";
+        previous.disabled = next.disabled = count <= 1;
+      },
+      dispose() {
+        clearTimeout(revealTimer);
+        motto.dispose();
+      }
+    };
+  }
+
+  const mainView = createView($("display"), false);
+  const preview = makeMotto($("preview"));
+
+  function update() {
+    const pages = enabledPages();
+    const index = pages.findIndex(page => page.id === currentId);
+    mainView.show(pages[index], index, pages.length);
+    pipView?.show(pages[index], index, pages.length);
+    $("pages").querySelectorAll("[data-show]").forEach(element => {
+      element.setAttribute("aria-current", String(Number(element.dataset.show) === currentId));
+    });
+  }
+
+  function setPure(active) {
+    document.body.classList.toggle("pure", active);
+    mainView.setControls(!active);
+    if (!active) $("pure").focus();
+  }
+
+  function shortcuts(event) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey
+        || $("editor").open || $("instructions").open
+        || event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    if (event.key === "Escape" && !document.fullscreenElement && event.view === window
+        && document.body.classList.contains("pure")) setPure(false);
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      step(event.key === "ArrowLeft" ? -1 : 1);
+    }
+    if (event.key === " " && !event.target.closest?.("button, a")) {
+      event.preventDefault();
+      if (!event.repeat) togglePlayback();
+    }
+  }
+
+  async function openPip() {
+    if (pipWindow && !pipWindow.closed) {
+      pipWindow.focus();
+      return;
+    }
+    $("pip").disabled = true;
+    let opened;
+    try {
+      opened = await window.documentPictureInPicture.requestWindow({ width: 400, height: 215 });
+      pipWindow = opened;
+      const doc = opened.document;
+      doc.documentElement.lang = "zh-Hant";
+      doc.title = "Office Motto";
+      const style = doc.createElement("style");
+      style.textContent = $("styles").textContent;
+      doc.head.append(style);
+      doc.body.className = "pip-body";
+      pipView = createView(doc.body, true);
+      doc.addEventListener("keydown", shortcuts);
+      opened.addEventListener("pagehide", () => {
+        pipView?.dispose();
+        pipView = pipWindow = undefined;
+      }, { once: true });
+      update();
+    } catch {
+      opened?.close();
+      notify("目前無法開啟置頂小窗。可重試或使用純顯示模式。");
+    } finally {
+      $("pip").disabled = false;
+    }
+  }
+  function renderList() {
+    $("interval").value = config.slideshow.intervalSeconds;
+    $("add").hidden = config.pages.length >= 50;
+    const count = enabledPages().length;
+    $("pages").replaceChildren(...config.pages.map((page, index) => {
+      const row = document.createElement("li");
+      const title = document.createElement("span");
+      title.className = "page-title";
+      const badge = document.createElement("small");
+      badge.textContent = (index + 1) + (page.enabled ? "" : " · 停用");
+      title.append(badge, page.lines.map(line => line.text).join(" ／ "));
+      const actions = document.createElement("div");
+      actions.className = "row-actions";
+      const show = button(document, "顯示", () => select(page.id));
+      show.disabled = !page.enabled;
+      show.dataset.show = page.id;
+      const edit = button(document, "編輯", () => openEditor(page));
+      const up = button(document, "↑", () => movePage(index, -1));
+      up.setAttribute("aria-label", "上移第 " + (index + 1) + " 組");
+      up.disabled = index === 0;
+      const down = button(document, "↓", () => movePage(index, 1));
+      down.setAttribute("aria-label", "下移第 " + (index + 1) + " 組");
+      down.disabled = index === config.pages.length - 1;
+      const remove = button(document, "刪除", () => {
+        if (confirm("刪除「" + page.lines[0].text + "」？")) {
+          commit({ ...config, pages: config.pages.filter(item => item.id !== page.id) });
+        }
+      });
+      remove.className = "danger";
+      remove.disabled = page.enabled && count === 1;
+      actions.append(show, edit, up, down, remove);
+      row.append(title, actions);
+      return row;
+    }));
+  }
+
+  function movePage(index, direction) {
+    const pages = [...config.pages];
+    const target = index + direction;
+    [pages[index], pages[target]] = [pages[target], pages[index]];
+    commit({ ...config, pages });
+    const actions = $("pages").children[target].querySelectorAll("button");
+    const moved = actions[direction < 0 ? 2 : 3];
+    (moved.disabled ? actions[1] : moved).focus();
+  }
+
+  function readLines() {
+    return [...$("lines").children].map(row => ({
+      text: row.querySelector("input").value,
+      color: row.querySelector("select").value
+    }));
+  }
+
+  function updateEditor() {
+    const rows = [...$("lines").children];
+    $("add-line").disabled = rows.length >= 3;
+    rows.forEach((row, index) => {
+      row.querySelector("input").setAttribute("aria-label", "第 " + (index + 1) + " 行文字");
+      row.querySelector("select").setAttribute("aria-label", "第 " + (index + 1) + " 行顏色");
+      row.querySelector("button").setAttribute("aria-label", "移除第 " + (index + 1) + " 行");
+      row.querySelector("button").disabled = rows.length === 1;
+    });
+    preview.show({
+      smallFirstLine: $("small").checked,
+      lines: readLines().map(line => ({ ...line, text: line.text || "\u00a0" }))
+    });
+  }
+
+  function addLine({ text, color }) {
+    const row = document.createElement("div");
+    row.className = "line-row";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = "標語文字";
+    input.value = text;
+    input.required = true;
+    const palette = document.createElement("select");
+    palette.append(new Option("藍色", colors[0]), new Option("紅色", colors[1]));
+    palette.value = color;
+    const remove = button(document, "移除", () => {
+      row.remove();
+      updateEditor();
+      $("lines").querySelector("input").focus();
+    });
+    row.append(input, palette, remove);
+    $("lines").append(row);
+    return input;
+  }
+
+  function openEditor(page) {
+    editingId = page?.id;
+    $("edit-title").textContent = page ? "編輯標語" : "新增標語";
+    $("enabled").checked = page?.enabled ?? true;
+    $("enabled").disabled = Boolean(page?.enabled && enabledPages().length === 1);
+    $("small").checked = page?.smallFirstLine ?? false;
+    $("edit-error").hidden = true;
+    $("lines").replaceChildren();
+    (page?.lines ?? [{ text: "", color: colors[0] }]).forEach(addLine);
+    $("editor").showModal();
+    updateEditor();
+    $("lines").querySelector("input").focus();
+  }
+
+  function saveEditor(event) {
+    event.preventDefault();
+    let id = editingId;
+    if (id === undefined) {
+      const ids = new Set(config.pages.map(page => page.id));
+      id = 1;
+      while (ids.has(id)) id++;
+    }
+    const page = { id, enabled: $("enabled").checked, smallFirstLine: $("small").checked, lines: readLines() };
+    const pages = editingId === undefined
+      ? [...config.pages, page]
+      : config.pages.map(existing => existing.id === id ? page : existing);
+    try {
+      const stored = commit({ ...config, pages });
+      $("editor").close();
+      if (stored) notify("標語已儲存。");
+      $("pages").querySelector("[data-show='" + id + "'] + button")?.focus();
+    } catch (error) {
+      $("edit-error").textContent = error.message;
+      $("edit-error").hidden = false;
+    }
+  }
+
+  async function importBackup() {
+    const file = $("backup").files[0];
+    $("backup").value = "";
+    if (!file) return;
+    try {
+      if (file.size > maxBytes) throw Error("檔案超過 64 KiB。");
+      let data;
+      try {
+        const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+        data = JSON.parse(text);
+      } catch {
+        throw Error("檔案須為有效的 UTF-8 JSON。");
+      }
+      const next = validate(data);
+      const active = next.pages.filter(page => page.enabled).length;
+      if (confirm("以備份取代目前設定？備份含 " + next.pages.length + " 組標語，其中 " + active + " 組啟用。")) {
+        if (commit(next)) notify("已匯入備份。");
+      }
+    } catch (error) {
+      notify("匯入失敗。 " + error.message, true);
+    }
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(config)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "office-motto-web.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  $("pip").hidden = !(window.isSecureContext
+    && typeof window.documentPictureInPicture?.requestWindow === "function");
+  $("pip").addEventListener("click", openPip);
+  $("pure").addEventListener("click", () => setPure(true));
+  $("fullscreen").hidden = !document.fullscreenEnabled;
+  $("fullscreen").addEventListener("click", async () => {
+    try {
+      await $("display").requestFullscreen();
+    } catch {
+      notify("目前無法進入全螢幕。");
+    }
+  });
+  document.addEventListener("fullscreenchange", () => {
+    mainView.setControls(!document.fullscreenElement && !document.body.classList.contains("pure"));
+  });
+  document.addEventListener("keydown", shortcuts);
+  $("help").addEventListener("click", () => {
+    $("instructions").showModal();
+    schedule();
+  });
+  $("instructions").addEventListener("close", schedule);
+  $("save-interval").addEventListener("click", () => {
+    if (!$("interval").reportValidity()) return;
+    if (commit({ ...config, slideshow: { ...config.slideshow, intervalSeconds: $("interval").valueAsNumber } })) {
+      notify("輪播間隔已儲存。");
+    }
+  });
+  $("add").addEventListener("click", () => openEditor());
+  $("cancel").addEventListener("click", () => $("editor").close());
+  $("add-line").addEventListener("click", () => {
+    const input = addLine({ text: "", color: colors[0] });
+    updateEditor();
+    input.focus();
+  });
+  $("edit-form").addEventListener("input", () => {
+    $("edit-error").hidden = true;
+    updateEditor();
+  });
+  $("edit-form").addEventListener("submit", saveEditor);
+  $("import").addEventListener("click", () => $("backup").click());
+  $("backup").addEventListener("change", importBackup);
+  $("export").addEventListener("click", exportBackup);
+  $("reset").addEventListener("click", () => {
+    if (confirm("恢復預設值？這會替換目前的全部標語與輪播設定。")) {
+      currentId = defaults.pages.find(page => page.enabled).id;
+      if (commit(defaults)) notify("已恢復預設設定。");
+    }
+  });
+
+  renderList();
+  update();
+  schedule();
+})();
+
+</script>
+</body>
+</html>
