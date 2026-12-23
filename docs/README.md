@@ -31,3 +31,9 @@
 ## 來源與授權
 
 預設標語源自 [chiakai/esp32-office_motto](https://github.com/chiakai/esp32-office_motto/blob/main/docs/sample.json)。專案依 [GPL-3.0-only](../LICENSE) 提供。
+
+## 開發協作聲明
+
+作者規劃 Web 版的使用情境與功能需求，包括單一 HTML 離線執行、置頂小窗及可收起控制列的純顯示模式。OpenAI Codex 協助撰寫規格、實作標語播放及管理介面、驗證瀏覽器行為，並整理文件與截圖。
+
+已在 Windows 的 Chrome 與 Edge 無頭模式驗證播放、編輯、匯入及小窗開關。跨桌面應用程式置頂、手動拖曳縮放，以及 Firefox、Safari 和行動瀏覽器仍待實測。驗收項目見 [開發規格](SPEC.md#5-開發與驗收)。
