@@ -12,11 +12,11 @@
 
 ### 主畫面與標語管理
 
-![Web 版主畫面，顯示標語、輪播控制與管理清單](screenshots/overview.png)
+![Web 版主畫面，顯示標語、輪播控制與管理清單](screenshots/overview-with-png-export.png)
 
 ### 編輯與即時預覽
 
-![編輯標語視窗，顯示即時預覽、各行文字與顏色設定](screenshots/editor.png)
+![編輯標語視窗，顯示即時預覽、各行文字與顏色設定](screenshots/editor-with-png-export.png)
 
 ### 生成與下載 PNG
 
