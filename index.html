@@ -74,6 +74,7 @@ dialog footer { justify-content: flex-end; margin-top: 1rem; }
     <button id="pip" hidden>置頂小窗</button>
     <button id="fullscreen" hidden>全螢幕</button>
     <button id="pure">純顯示</button>
+    <button id="make-image">生成圖片</button>
     <button id="help">操作說明</button>
   </nav>
 </header>
@@ -101,6 +102,18 @@ dialog footer { justify-content: flex-end; margin-top: 1rem; }
     <div class="settings"><label><input id="enabled" type="checkbox">啟用</label><label><input id="small" type="checkbox">小首行</label></div>
     <p id="edit-error" role="alert" hidden></p>
     <footer><button id="cancel" type="button">取消</button><button class="primary">儲存標語</button></footer>
+  </form>
+</dialog>
+<dialog id="image-dialog" aria-labelledby="image-title">
+  <form id="image-form">
+    <h2 id="image-title">生成標語圖片</h2>
+    <div class="settings">
+      <label>指定 <select id="image-side"><option value="width">寬度</option><option value="height">高度</option></select></label>
+      <label>像素 <input id="image-size" type="number" min="1" max="4096" step="1" value="1280" required></label>
+    </div>
+    <p><output id="image-dimensions" for="image-side image-size" aria-live="polite"></output></p>
+    <p id="image-error" class="danger" role="alert" hidden></p>
+    <footer><button id="image-close" type="button">關閉</button><button id="image-download" class="primary">生成並下載 PNG</button></footer>
   </form>
 </dialog>
 <dialog id="instructions" aria-labelledby="help-title">
@@ -681,6 +694,8 @@ dialog footer { justify-content: flex-end; margin-top: 1rem; }
   let pipWindow;
   let pipView;
   let editingId;
+  let imageMotto;
+  let imageBusy = false;
 
   function commit(candidate) {
     const next = validate(candidate);
@@ -701,7 +716,7 @@ dialog footer { justify-content: flex-end; margin-top: 1rem; }
 
   function schedule() {
     clearTimeout(timer);
-    if (config.slideshow.enabled && !$("instructions").open && enabledPages().length > 1) {
+    if (config.slideshow.enabled && !$("instructions").open && !$("image-dialog").open && enabledPages().length > 1) {
       timer = setTimeout(() => step(1), config.slideshow.intervalSeconds * 1000);
     }
   }
@@ -874,7 +889,7 @@ dialog footer { justify-content: flex-end; margin-top: 1rem; }
 
   function shortcuts(event) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey
-        || $("editor").open || $("instructions").open
+        || $("editor").open || $("instructions").open || $("image-dialog").open
         || event.target.closest?.("input, textarea, select, [contenteditable]")) return;
     if (event.key === "Escape" && !document.fullscreenElement && event.view === window
         && document.body.classList.contains("pure")) setPure(false);
@@ -1068,17 +1083,110 @@ dialog footer { justify-content: flex-end; margin-top: 1rem; }
     }
   }
 
-  function exportBackup() {
-    const blob = new Blob([JSON.stringify(config)], { type: "application/json" });
+  function downloadBlob(blob, filename) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "office-motto-web.json";
+    link.download = filename;
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+
+  function exportBackup() {
+    downloadBlob(new Blob([JSON.stringify(config)], { type: "application/json" }), "office-motto-web.json");
+  }
+
+  const imageRatio = 320 / 170;
+  const maxImageSide = 4096;
+
+  function imageDimensions() {
+    const size = $("image-size").valueAsNumber;
+    if (!$("image-size").validity.valid) return null;
+    return $("image-side").value === "width"
+      ? { width: size, height: Math.max(1, Math.round(size / imageRatio)) }
+      : { width: Math.round(size * imageRatio), height: size };
+  }
+
+  function updateImageDimensions(event) {
+    const size = $("image-size");
+    size.max = $("image-side").value === "width" ? maxImageSide : Math.floor(maxImageSide / imageRatio);
+    if (event?.target === $("image-side") && size.valueAsNumber > Number(size.max)) size.value = size.max;
+    const dimensions = imageDimensions();
+    $("image-dimensions").textContent = dimensions
+      ? dimensions.width + " × " + dimensions.height + " px · PNG"
+      : "請輸入 1 至 " + size.max + " 的整數像素。";
+    $("image-error").hidden = true;
+  }
+
+  function renderImage(page, { width, height }) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) throw Error("Canvas unavailable");
+    context.fillStyle = "#FFFFFF";
+    context.fillRect(0, 0, width, height);
+
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;pointer-events:none";
+    box.style.width = width + "px";
+    box.style.height = height + "px";
+    document.body.append(box);
+    const motto = makeMotto(box);
+    try {
+      motto.show(page);
+      const origin = box.getBoundingClientRect();
+      for (const line of box.querySelectorAll(".motto-lines > span")) {
+        const style = getComputedStyle(line);
+        const text = line.textContent;
+        // A zero-height inline box locates the DOM text baseline.
+        const marker = document.createElement("i");
+        marker.style.cssText = "display:inline-block;width:0;height:0";
+        line.append(marker);
+        context.font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+        context.fillStyle = style.color;
+        context.textBaseline = "alphabetic";
+        context.textAlign = "center";
+        context.fillText(text, width / 2, marker.getBoundingClientRect().top - origin.top);
+      }
+      return canvas;
+    } finally {
+      motto.dispose();
+      box.remove();
+    }
+  }
+
+  $("make-image").addEventListener("click", () => {
+    imageMotto = enabledPages().find(page => page.id === currentId);
+    updateImageDimensions();
+    $("image-dialog").showModal();
+    schedule();
+  });
+  $("image-dialog").addEventListener("close", schedule);
+  $("image-close").addEventListener("click", () => $("image-dialog").close());
+  $("image-size").addEventListener("input", updateImageDimensions);
+  $("image-side").addEventListener("change", updateImageDimensions);
+  $("image-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const dimensions = imageDimensions();
+    if (!dimensions || !imageMotto || imageBusy) return;
+    const page = imageMotto;
+    imageBusy = $("image-download").disabled = true;
+    $("image-error").hidden = true;
+    try {
+      const canvas = renderImage(page, dimensions);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw Error("PNG unavailable");
+      downloadBlob(blob, "office-motto-" + page.id + "-" + dimensions.width + "x" + dimensions.height + ".png");
+    } catch {
+      $("image-error").textContent = "無法生成 PNG，請縮小尺寸後重試。";
+      $("image-error").hidden = false;
+    } finally {
+      imageBusy = $("image-download").disabled = false;
+    }
+  });
 
   $("pip").hidden = !(window.isSecureContext
     && typeof window.documentPictureInPicture?.requestWindow === "function");
